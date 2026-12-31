@@ -11,17 +11,16 @@
 *******************************************************************************/
 #include "Types.h"
 #include "gdt.h"
-/**
- * Display the character in the console
- *
- * @param   str string character
- * @return  void function
- */
-void printf(char *str) {
-  static unsigned short *VideoMemory = (uint16_t *)0xb8000;
+#include "interrupts.h"
+#include "printf.h"
 
-  for (int i = 0; str[i] != '\0'; ++i)
-    VideoMemory[i] = (VideoMemory[i] & 0xFF00) | str[i];
+void clear_screen() {
+    unsigned short *VideoMemory = (uint16_t *)0xb8000;
+    for (int y = 0; y < 25; y++) {
+        for (int x = 0; x < 80; x++) {
+            VideoMemory[80 * y + x] = (0x0F << 8) | ' ';  // White text on black background
+        }
+    }
 }
 
 typedef void (*constructor)();
@@ -34,9 +33,14 @@ extern "C" void callConstructors() {
 
 extern "C" void kernelMain(const void *multiboot_structure,
                            uint32_t /*multiboot_magic*/) {
-  printf("[Oussama BOUKSIM] Hello World!");
+  clear_screen();
+  //printf("[Oussama BOUKSIM] Hello World!\n");
+  //printf("[Oussama BOUKSIM] Hello World!");
 
   GlobalDescriptorTable gdt;
+  InterruptManager interrupts(&gdt);
 
-  while(1);
+  interrupts.Activate();
+
+  //while (1);
 }
